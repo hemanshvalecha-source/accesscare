@@ -1,14 +1,89 @@
+<div align="center">
+
 # AccessCare
 
 **Bridging distances. Connecting care.**
 
-AccessCare is a healthcare coordination platform for rural patients. It links a referral from a village health worker to a hospital appointment and to transport, so that a patient can always answer three questions: **where** do I need to go, **when**, and **how** will I get there.
+**Live demo:** https://accesscare-azure.vercel.app
 
-> **This is a hackathon demo.** Every person, hospital, transport provider, phone number and figure in it is fictional and labelled as such. Nothing is sent to a server. Do not enter real patient data.
+*No sign-up needed. Click "Explore demo" and pick a role.*
+
+</div>
+
+> **This is a hackathon demo.** Every person, hospital, transport provider, phone number and figure in it is fictional and labelled as such. Patient data never leaves your browser. Please don't enter real patient data.
 
 ---
 
-## Contents
+## The problem
+
+When a village health worker refers a patient to a specialist in a district hospital, the hard part often starts *after* the referral is written. The patient and family have to work out:
+
+- **Where** exactly to go, and whether the hospital has accepted the referral
+- **When** the appointment is, and what to do if it changes
+- **How** to get there: who drives, what time to leave, and whether a wheelchair vehicle is available
+
+That information sits with different people: the health worker, the hospital desk and the transport provider. Usually nobody joins it up, and the patient carries the uncertainty.
+
+## The idea
+
+AccessCare puts all three on **one connected journey**. A referral turns into a confirmed appointment, and that appointment turns into a planned ride. Each person only sees what they need, and everyone is notified when something changes.
+
+```
+Health worker ──► Hospital ──► Patient ──► Transport provider
+  refers          accepts &      sees        accepts the ride,
+  the patient     confirms a     Where /     departure time is
+                  time slot      When / How  worked out for them
+                         ▲                       │
+                         └──── CareLink keeps ◄──┘
+                               them in sync
+```
+
+## What makes it different
+
+| | |
+|---|---|
+| 🔗 **CareLink** | Referral, appointment and transport are linked. If the hospital reschedules, the ride is flagged for reconfirmation and its departure time is recalculated. If the appointment is cancelled, the ride is cancelled too, and everyone is told. |
+| 🎫 **Journey Pass** | One printable pass with the appointment, the ride and a QR reference to show at reception. It still works offline once saved. |
+| 🏥 **3D Hospital Explorer** | Walk through an illustrative hospital *before* the visit. Glowing arrows lead to your department, a step-free route is available for wheelchair users, staff give directions, and you can see what an X-ray, CT, MRI or ultrasound room looks like. |
+| 🤖 **CareBot** | A help assistant on every page, in English and Hindi, with voice input and read-aloud. It answers "Where is my referral?", "How do I book a ride?" or "मुझे अस्पताल कैसे जाना है?" using only the data you're allowed to see. It never gives medical advice, and it points emergencies to 112. |
+| 👪 **Six roles, right-sized views** | Patient, caregiver (only with the patient's permission), health worker, hospital, transport provider and admin. A transport driver, for example, never sees medical details. |
+| ♿ **Built for rural users** | Hindi and English, simple-language mode, large text, high contrast, read-aloud, voice navigation, low-bandwidth mode and a 2D map fallback. |
+
+## Try it in 3 minutes
+
+**Option A: the guided tour.** Open the [live demo](https://accesscare-azure.vercel.app) and click **Experience AccessCare**. An 11-step guide takes you through every role: health worker → hospital → patient → transport → Journey Pass → analytics.
+
+**Option B: explore on your own.**
+
+1. Click **Explore demo**, choose **Patient** and pick **Gopal Singh**. He has referrals, an appointment and a ride.
+2. The home screen answers **Where / When / How**.
+3. Click **Ask CareBot** (bottom-right) and try:
+   - *What is the status of my referral?*
+   - *How do I get to the hospital?*
+   - *Take me to the radiology department.* CareBot marks the room in 3D and asks before starting the route.
+   - *Explain what an MRI scanner does.*
+4. Open **3D Hospital Explorer**. Walk with W A S D (or the on-screen stick on a phone), press **E** near staff or equipment, press **T** for a guided tour, and use the graphics menu to change quality.
+5. Switch to **Admin** to see analytics computed from the demo records.
+
+> Tip: **Reset demo** in the sidebar restores the original data at any time.
+
+## Built with
+
+- **Vite + TypeScript**, plain DOM: no UI framework, so it's fast on slow phones
+- **three.js** for the 3D explorer. It loads only when opened, and everything is generated in code (no downloaded 3D models).
+- **localStorage** as the demo database, so there's no server and no account
+- **Vercel** hosting, with security headers set in `vercel.json`
+
+## Honest limitations
+
+- It's a **demo**: there's no real login, backend, SMS or email, and permissions are enforced only in the browser. A real deployment needs server-side security (see [Privacy and security](#privacy-and-security)).
+- Distances, travel times and costs are **illustrative estimates**.
+- The 3D hospital is a **generic model**, not the layout of any real hospital.
+- CareBot is a **rule-based demo assistant, not AI**. It understands a fixed set of topics. No AI service or API key is connected.
+
+---
+
+## For developers
 
 1. [Quick start](#quick-start)
 2. [Demo script (5 minutes)](#demo-script-5-minutes)
@@ -23,8 +98,6 @@ AccessCare is a healthcare coordination platform for rural patients. It links a 
 11. [Deployment](#deployment)
 12. [Testing](#testing)
 13. [Known limitations](#known-limitations)
-
----
 
 ## Quick start
 
@@ -159,7 +232,7 @@ public/sw.js          offline cache (registered on https only)
 
 Defined in `src/types.ts`: `User`, `Role`, `Patient`, `Caregiver` (scoped permissions), `HealthWorker`, `Hospital`, `Department`, `Slot`, `Referral` (9 statuses), `Appointment`, `TransportProvider`, `TransportRequest`, `JourneyPass`, `AppNotification`, `ActivityLog`, `Reminder`, `Settings`, `Session`.
 
-Referral statuses: `draft → submitted → under_review → info_requested → accepted → appointment_confirmed → transport_coordinated → completed`, plus `declined`.
+Referral statuses: `draft → submitted → under_review → accepted → appointment_requested → appointment_confirmed → transport_coordinated → visit_completed → follow_up_scheduled`. A hospital can also ask for more information while reviewing.
 
 ## CareLink rules
 
@@ -186,7 +259,7 @@ Emergency number shown in the app: **112**, India's Emergency Response Support S
 
 ## Deployment
 
-**Vercel:** import the repository; the included `vercel.json` sets the build command (`npm run build`) and output directory (`dist`). No environment variables are required for demo mode.
+**Vercel:** live at https://accesscare-azure.vercel.app and redeployed automatically on every push to `main`. To deploy your own copy, import the repository; the included `vercel.json` sets the build command (`npm run build`) and output directory (`dist`). No environment variables are required for demo mode.
 
 **Any static host:** run `npm run build` and upload `dist/`.
 
